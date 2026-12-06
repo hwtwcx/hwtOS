@@ -1,0 +1,29 @@
+[Defines]
+  INF_VERSION           =0X00010005
+  BASE_NAME             =hwtOS
+  MODULE_UNI_FILE       =hwtOSPkg.uni
+  FILE_GUID             =2bd6df1d-4958-4b4f-8e1b-3b303e296dec
+  MODULE_TYPE           =UEFI_APPLICATION
+  VERSION_STRING        =1.0
+  ENTRY_POINT           =UefiMain
+
+  UEFI_HII_RESOURCE_SECTION =TRUE
+
+[Sources]
+  Main.c
+  EfiLoad.h
+  EfiLoad.c
+  video.h
+  video.c
+
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiLib
+  PcdLib
+
+
+
