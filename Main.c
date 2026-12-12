@@ -1,8 +1,13 @@
 #include "Base.h"
 #include "EfiLoad.h"
+#include "Library/MemoryAllocationLib.h"
+#include "Library/UefiBootServicesTableLib.h"
 #include "ProcessorBind.h"
 #include "Protocol/GraphicsOutput.h"
 #include "Uefi/UefiBaseType.h"
+#include "Uefi/UefiMultiPhase.h"
+#include "Uefi/UefiSpec.h"
+#include "memory.h"
 #include "video.h"
 #include <Library/UefiLib.h>
 #include <Uefi.h>
@@ -21,6 +26,14 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle,
   EFI_PHYSICAL_ADDRESS EntryPoint;
   EFI_STATUS stauts;
   bootconfig param;
+  UINTN MemoryMapSize = 0;
+  EFI_MEMORY_DESCRIPTOR *Memory_Description;
+  UINTN MapKey;
+  UINTN DescriptSize;
+  UINT32 DescriptVersion;
+  struct Class_Memory_Controling *object;
+  object = Create_Object();
+  // kernel preloading
   stauts = LoadEfi(&ImageHandle, &EntryPoint);
   if (EFI_ERROR(stauts)) {
     return EFI_UNSUPPORTED;
@@ -31,6 +44,8 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle,
   if (EFI_ERROR(stauts)) {
     return EFI_UNSUPPORTED;
   }
+  // kernel preloading end
+  //  param passing
   param.HorizontalResolution = info->HorizontalResolution;
   param.VerticalResolution = info->VerticalResolution;
   param.PixelInformation = info->PixelInformation;
@@ -38,11 +53,30 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle,
   param.PixelsPerScanLine = info->PixelsPerScanLine;
   param.Version = info->Version;
   param.FrameBufferBase = GOP->Mode->FrameBufferBase;
-  typedef int (*kernel)(bootconfig *);
-  kernel func = (kernel)EntryPoint;
-  int result = func(&param);
-  if (result == GOP->Mode->FrameBufferBase) {
-    Print(L"ture");
+  // param passing end
+  int count = 5;
+get_memoty_table:
+  stauts = gBS->GetMemoryMap(&MemoryMapSize, NULL, &MapKey, &DescriptSize,
+                             &DescriptVersion);
+  if (stauts == EFI_BUFFER_TOO_SMALL) {
+    gBS->AllocatePool(EfiRuntimeServicesData, MemoryMapSize,
+                      (VOID **)&Memory_Description);
+    stauts = gBS->GetMemoryMap(&MemoryMapSize, Memory_Description, &MapKey,
+                               &DescriptSize, &DescriptVersion);
+  }
+  stauts = gBS->ExitBootServices(ImageHandle, MapKey);
+  if (stauts == EFI_INVALID_PARAMETER) {
+    if (count == 0) {
+      return stauts;
+    }
+    count--;
+    goto get_memoty_table;
+  }
+  object->init_memory_system(object, (int *)Memory_Description,
+                             MemoryMapSize / DescriptSize, DescriptSize);
+  for (int i = 0; i <= (param.HorizontalResolution * param.VerticalResolution);
+       i++) {
+    ((int *)param.FrameBufferBase)[i] = 0x000;
   }
   return EFI_SUCCESS;
 }

@@ -15,7 +15,10 @@
   EfiLoad.c
   video.h
   video.c
-
+  memory.c
+  memory.h
+  switch2kernel.h
+  swith2kernel.c
 
 [Packages]
   MdePkg/MdePkg.dec
@@ -24,6 +27,7 @@
   UefiApplicationEntryPoint
   UefiLib
   PcdLib
-
+[Protocols]
+  gEfiLoadedImageProtocolGuid
 
 

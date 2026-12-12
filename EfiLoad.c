@@ -103,6 +103,7 @@ EFI_STATUS LoadEfi(EFI_HANDLE *ImageHandle, UINT64 *EntryPoint) {
       return EFI_UNSUPPORTED;
     }
   }
+  FreePool(phdr);
 
   file->Close(file);
   return 0;
