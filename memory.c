@@ -10,9 +10,14 @@ int init_memory_system(struct Class_Memory_Controling *these,
   these->numbers = numbers;
   these->memory_table_address = memory_table_address;
   these->Description_size = Description_size;
-  EFI_MEMORY_DESCRIPTOR *memory = (EFI_MEMORY_DESCRIPTOR *)memory_table_address;
+  EFI_MEMORY_DESCRIPTOR *memory = (EFI_MEMORY_DESCRIPTOR *)
+      memory_table_address; // statistic total memory size
+  for (int i = 0; i <= numbers - 1; i++) {
+    these->total_memory += memory[i].NumberOfPages;
+  }
   // clean memory without use
-  for (int i = 0; i <= numbers; i++) {
+
+  for (int i = 0; i <= numbers - 1; i++) {
     switch (memory[i].Type) {
     case EfiLoaderData:
       goto cleanup;
@@ -24,6 +29,7 @@ int init_memory_system(struct Class_Memory_Controling *these,
       goto cleanup;
     }
   cleanup:
+    memory[i].Type = EfiConventionalMemory;
     MemSet(memory[i].PhysicalStart, memory[i].NumberOfPages * 1024, 0);
   }
   // clean memory without use end

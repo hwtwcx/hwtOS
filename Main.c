@@ -1,4 +1,4 @@
-#include "Base.h"
+
 #include "EfiLoad.h"
 #include "Library/MemoryAllocationLib.h"
 #include "Library/UefiBootServicesTableLib.h"
@@ -11,6 +11,7 @@
 #include "video.h"
 #include <Library/UefiLib.h>
 #include <Uefi.h>
+
 typedef struct __attribute__((packed)) {
   UINT32 Version;
   UINT32 HorizontalResolution;
@@ -20,6 +21,7 @@ typedef struct __attribute__((packed)) {
   UINT32 PixelsPerScanLine;
   EFI_PHYSICAL_ADDRESS FrameBufferBase;
 } bootconfig;
+
 EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle,
                            IN EFI_SYSTEM_TABLE *SystemTable) {
   Print(L"all start\n");
@@ -61,22 +63,26 @@ get_memoty_table:
   if (stauts == EFI_BUFFER_TOO_SMALL) {
     gBS->AllocatePool(EfiRuntimeServicesData, MemoryMapSize,
                       (VOID **)&Memory_Description);
+    MemoryMapSize += 100;
     stauts = gBS->GetMemoryMap(&MemoryMapSize, Memory_Description, &MapKey,
                                &DescriptSize, &DescriptVersion);
   }
-  stauts = gBS->ExitBootServices(ImageHandle, MapKey);
+
   if (stauts == EFI_INVALID_PARAMETER) {
     if (count == 0) {
       return stauts;
     }
     count--;
+
     goto get_memoty_table;
-  }
+  } else
+    return EFI_INVALID_PARAMETER;
   object->init_memory_system(object, (int *)Memory_Description,
                              MemoryMapSize / DescriptSize, DescriptSize);
   for (int i = 0; i <= (param.HorizontalResolution * param.VerticalResolution);
        i++) {
     ((int *)param.FrameBufferBase)[i] = 0x000;
   }
+  stauts = gBS->ExitBootServices(ImageHandle, MapKey);
   return EFI_SUCCESS;
 }

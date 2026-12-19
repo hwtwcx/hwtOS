@@ -1,0 +1,8 @@
+CompileFlags:
+
+
+  Add:
+      - -I/home/hwt/edk2/MdePkg/Include
+      - -I/home/hwt/edk2/MdePkg/Include/X64
+      - -fshort-wchar
+
