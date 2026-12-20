@@ -31,10 +31,41 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle,
   UINTN MemoryMapSize = 0;
   EFI_MEMORY_DESCRIPTOR *Memory_Description;
   UINTN MapKey;
+  int count = 5;
   UINTN DescriptSize;
   UINT32 DescriptVersion;
   struct Class_Memory_Controling *object;
   object = Create_Object();
+// creat bitmap
+get_memoty_table_1:
+  stauts = gBS->GetMemoryMap(&MemoryMapSize, NULL, &MapKey, &DescriptSize,
+                             &DescriptVersion);
+  if (stauts == EFI_BUFFER_TOO_SMALL) {
+    MemoryMapSize += 100;
+    gBS->AllocatePool(EfiRuntimeServicesData, MemoryMapSize,
+                      (VOID **)&Memory_Description);
+
+    stauts = gBS->GetMemoryMap(&MemoryMapSize, Memory_Description, &MapKey,
+                               &DescriptSize, &DescriptVersion);
+  }
+
+  if (stauts == EFI_INVALID_PARAMETER) {
+    if (count == 0) {
+      return stauts;
+    }
+    count--;
+
+    goto get_memoty_table_1;
+  } else
+    return EFI_INVALID_PARAMETER;
+  int _ = 0;
+  for (int i = 0; i <= MemoryMapSize / DescriptSize; i++) {
+    _ += (Memory_Description[i].NumberOfPages);
+  }
+  int meory_size = _ >> 2;
+  object->total_memory = meory_size;
+  object->init_bitmap(object);
+  MemSet((EFI_PHYSICAL_ADDRESS)Memory_Description, MemoryMapSize, 0);
   // kernel preloading
   stauts = LoadEfi(&ImageHandle, &EntryPoint);
   if (EFI_ERROR(stauts)) {
@@ -56,14 +87,16 @@ EFI_STATUS EFIAPI UefiMain(IN EFI_HANDLE ImageHandle,
   param.Version = info->Version;
   param.FrameBufferBase = GOP->Mode->FrameBufferBase;
   // param passing end
-  int count = 5;
+  count = 5;
 get_memoty_table:
   stauts = gBS->GetMemoryMap(&MemoryMapSize, NULL, &MapKey, &DescriptSize,
                              &DescriptVersion);
   if (stauts == EFI_BUFFER_TOO_SMALL) {
+
+    MemoryMapSize += 100;
     gBS->AllocatePool(EfiRuntimeServicesData, MemoryMapSize,
                       (VOID **)&Memory_Description);
-    MemoryMapSize += 100;
+
     stauts = gBS->GetMemoryMap(&MemoryMapSize, Memory_Description, &MapKey,
                                &DescriptSize, &DescriptVersion);
   }
@@ -77,6 +110,7 @@ get_memoty_table:
     goto get_memoty_table;
   } else
     return EFI_INVALID_PARAMETER;
+
   object->init_memory_system(object, (int *)Memory_Description,
                              MemoryMapSize / DescriptSize, DescriptSize);
   for (int i = 0; i <= (param.HorizontalResolution * param.VerticalResolution);
@@ -84,5 +118,6 @@ get_memoty_table:
     ((int *)param.FrameBufferBase)[i] = 0x000;
   }
   stauts = gBS->ExitBootServices(ImageHandle, MapKey);
+
   return EFI_SUCCESS;
 }

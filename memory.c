@@ -46,13 +46,29 @@ int init_memory_system(struct Class_Memory_Controling *these,
   }
   return 0;
 }
+int init_bitmap(struct Class_Memory_Controling *these) {
+
+  int staut;
+  staut = gBS->AllocatePool(EfiRuntimeServicesData, sizeof(struct BitMap),
+                            (void **)&these->bitmap_);
+  if (EFI_ERROR(staut)) {
+    return 1;
+  }
+  staut = gBS->AllocatePool(EfiRuntimeServicesData,
+                            these->total_memory >> 2, // 4bit for 4kb page
+                            (void **)(these->bitmap_->bitmap_address));
+  if (EFI_ERROR(staut)) {
+    return 1;
+  }
+  return 0;
+}
 int get_memory_safe(struct Class_Memory_Controling *these, int sizes,
                     int type) {
   return 0;
 }
 int MemSet(EFI_PHYSICAL_ADDRESS start, int size, int context) {
   int *Dec = (int *)start;
-  for (int i = 0; i <= context; i++) {
+  for (int i = 0; i <= size; i++) {
     Dec[i] = context;
   }
   return 0;
@@ -67,5 +83,6 @@ struct Class_Memory_Controling *Create_Object() {
   object->memory_table_address = 0;
   object->get_memory_safe = get_memory_safe;
   object->init_memory_system = init_memory_system;
+  object->init_bitmap = init_bitmap;
   return object;
 }
